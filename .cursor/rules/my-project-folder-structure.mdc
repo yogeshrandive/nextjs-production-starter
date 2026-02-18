@@ -1,0 +1,246 @@
+---
+alwaysApply: true
+description: Project folder structure and organization conventions for Next.js App Router
+---
+
+# Project Folder Structure
+
+This project follows Next.js App Router conventions with a structured, scalable layout. **Always follow this structure when creating new files or routes.**
+
+## Core Directory Structure
+
+```
+src/
+├── app/                    # Next.js App Router directory
+│   ├── (auth)/            # Route group for authentication
+│   ├── (dashboard)/       # Route group for dashboard
+│   ├── api/               # API routes
+│   ├── components/        # Global/shared components
+│   ├── lib/               # Utility libraries
+│   ├── hooks/             # Custom React hooks
+│   ├── types/             # TypeScript type definitions
+│   ├── styles/            # Global styles
+│   ├── layout.tsx         # Root layout
+│   ├── page.tsx           # Home page
+│   ├── loading.tsx        # Global loading UI
+│   ├── error.tsx          # Global error UI
+│   └── not-found.tsx      # 404 page
+└── middleware.ts          # Next.js middleware
+```
+
+## Route Folder Structure
+
+**Every route folder MUST follow this structure:**
+
+```
+app/(group)/route-name/
+├── _components/           # Route-specific components (private, not routes)
+│   ├── ComponentName.tsx
+│   └── AnotherComponent.tsx
+├── actions/               # Server actions for this route
+│   └── action-name.ts
+├── page.tsx              # Main page component (REQUIRED - this is the index)
+├── layout.tsx            # Route-specific layout (optional)
+├── loading.tsx           # Loading UI for Suspense (optional)
+├── error.tsx             # Error boundary for route (optional)
+└── not-found.tsx         # 404 page for route (optional)
+```
+
+### Route Folder Rules
+
+1. **`page.tsx`** - Always required. This is the index/entry point for the route.
+2. **`layout.tsx`** - Optional. Use for route-specific layouts that wrap the page.
+3. **`loading.tsx`** - Optional. Shows loading state during Suspense.
+4. **`error.tsx`** - Optional. Error boundary for the route (must be client component).
+5. **`not-found.tsx`** - Optional. Custom 404 for this route.
+6. **`_components/`** - Route-specific components. **Prefix with `_` to prevent Next.js from treating as routes.**
+7. **`actions/`** - Server actions. All files must have `'use server'` directive.
+
+## Route Groups
+
+Use parentheses `(group-name)` to organize routes without affecting URL structure:
+
+- `(auth)` - Authentication routes (login, register, forgot-password)
+- `(dashboard)` - Dashboard and admin routes
+- `(public)` - Public-facing routes
+
+**Example:**
+- `app/(auth)/login/` → URL: `/login`
+- `app/(auth)/register/` → URL: `/register`
+- `app/(dashboard)/settings/` → URL: `/settings`
+
+## Component Organization
+
+### Global Components (`app/components/`)
+
+Components used across multiple routes:
+
+```
+app/components/
+├── ui/                   # Reusable design system components
+│   ├── Button.tsx
+│   ├── Input.tsx
+│   ├── Card.tsx
+│   └── Modal.tsx
+├── layout/               # Layout components
+│   ├── Header.tsx
+│   ├── Sidebar.tsx
+│   └── Footer.tsx
+└── forms/                # Generic form components
+    └── FormField.tsx
+```
+
+### Route-Specific Components (`route/_components/`)
+
+Components used only within a specific route:
+
+```
+app/(auth)/login/_components/
+├── LoginForm.tsx
+├── LoginHeader.tsx
+└── SocialLogin.tsx
+```
+
+**Rule:** If a component is used in multiple routes, move it to `app/components/`.
+
+## Server Actions
+
+Server actions belong in the `actions/` folder within each route:
+
+```
+app/(auth)/login/actions/
+└── login.ts              # Must have 'use server' directive
+```
+
+**Example:**
+```typescript
+'use server';
+
+export async function loginAction(formData: FormData) {
+  // Server action logic
+}
+```
+
+## File Naming Conventions
+
+- **Components**: `PascalCase.tsx` (e.g., `UserProfile.tsx`)
+- **Utilities**: `kebab-case.ts` or `camelCase.ts` (e.g., `user-utils.ts` or `formatDate.ts`)
+- **Types**: `kebab-case.ts` (e.g., `user-types.ts`)
+- **Hooks**: `camelCase.ts` with `use` prefix (e.g., `useAuth.ts`)
+- **Actions**: `kebab-case.ts` (e.g., `login.ts`, `create-user.ts`)
+
+## Import Path Aliases
+
+Use the `@/*` alias for imports from `src/`:
+
+```typescript
+// ✅ Good
+import { Button } from '@/app/components/ui/Button';
+import { loginSchema } from '@/app/lib/validations';
+import { useAuth } from '@/app/hooks/useAuth';
+import type { User } from '@/app/types/user';
+
+// ❌ Bad
+import { Button } from '../../../components/ui/Button';
+```
+
+## Special Files in Route Folders
+
+### `page.tsx` (Required)
+The main page component. This is what renders at the route URL.
+
+```typescript
+export default function RouteNamePage() {
+  return <div>Page content</div>;
+}
+```
+
+### `layout.tsx` (Optional)
+Route-specific layout that wraps the page.
+
+```typescript
+import { ReactNode } from 'react';
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export default function RouteLayout({ children }: LayoutProps) {
+  return <div className="route-wrapper">{children}</div>;
+}
+```
+
+### `loading.tsx` (Optional)
+Loading UI shown during Suspense.
+
+```typescript
+export default function Loading() {
+  return <div>Loading...</div>;
+}
+```
+
+### `error.tsx` (Optional)
+Error boundary. **Must be a client component.**
+
+```typescript
+'use client';
+
+interface ErrorProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
+export default function Error({ error, reset }: ErrorProps) {
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button onClick={reset}>Try again</button>
+    </div>
+  );
+}
+```
+
+## Directory Organization Rules
+
+1. **Route folders** go directly under route groups: `app/(auth)/login/`
+2. **Route-specific components** go in `_components/` folder (prefixed with `_`)
+3. **Shared components** go in `app/components/`
+4. **Server actions** go in `actions/` folder within each route
+5. **Utilities** go in `app/lib/`
+6. **Custom hooks** go in `app/hooks/`
+7. **Type definitions** go in `app/types/`
+
+## Examples
+
+### Creating a New Route: `/settings`
+
+1. Create folder: `app/(dashboard)/settings/`
+2. Add required file: `app/(dashboard)/settings/page.tsx`
+3. Add optional files as needed:
+   - `layout.tsx`
+   - `loading.tsx`
+   - `error.tsx`
+   - `_components/SettingsForm.tsx`
+   - `actions/update-settings.ts`
+
+### Creating a Shared Component
+
+If a component is used in multiple routes, place it in:
+- `app/components/ui/` for UI components
+- `app/components/layout/` for layout components
+- `app/components/forms/` for form components
+
+### Creating a Server Action
+
+Place in the route's `actions/` folder:
+- `app/(auth)/login/actions/login.ts`
+- `app/(dashboard)/settings/actions/update-settings.ts`
+
+## Important Notes
+
+- **Never create route folders without `page.tsx`** - Next.js requires it
+- **Prefix component folders with `_`** in routes to prevent them from becoming routes
+- **Use route groups** `(group-name)` to organize without affecting URLs
+- **Keep route-specific code in route folders** - don't pollute global components
+- **Server actions must have `'use server'` directive**
+- **Error boundaries must be client components** (`'use client'`)
